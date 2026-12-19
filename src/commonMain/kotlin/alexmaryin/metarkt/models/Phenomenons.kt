@@ -7,7 +7,7 @@ public enum class Phenomenons(public val code: String) {
     HAIL("GR"), SHOWER("SH"), FREEZE("FZ"), THUNDERSTORM("TS"), DUST_STORM("DS"), SANDSTORM("SS"),
     FOG("FG"), IN_VICINITY("VC"), SHALLOW("MI"), PARTIAL("PR"), PATCHES("BC"), MIST("BR"),
     HAZE("HZ"), SMOKE("FU"), DUST("DU"), BLOWING("BL"), SQUALL("SQ"), ICE_CRYSTALS("IC"),
-    VOLCANIC_ASH("VA"), DRIFTING("DR"), SAND("SA")
+    VOLCANIC_ASH("VA"), DRIFTING("DR"), SAND("SA"), UNKNOWN_PRECIPITATION("UP")
 }
 
 public data class WeatherPhenomenon(

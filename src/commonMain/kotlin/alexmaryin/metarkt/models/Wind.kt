@@ -36,11 +36,4 @@ public data class Wind(
         WindUnit.MPS -> value
         WindUnit.KPH -> (value * KPH_TO_MPS).roundToInt()
     }
-
-//     KPH conversion can be derived from the other two, but a direct factor is cleaner.
-     private fun toKph(value: Int): Int = when (speedUnits) {
-         WindUnit.KT -> (value / KPH_TO_KNOT).roundToInt()
-         WindUnit.MPS -> (value / KPH_TO_MPS).roundToInt()
-         WindUnit.KPH -> value
-     }
 }

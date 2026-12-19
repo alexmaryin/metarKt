@@ -26,6 +26,7 @@ class WindCalculationsTest {
         val component = wind.componentForRunwayTrue(runway)
         assertEquals(-10.0, component.headwind, 0.01)
         assertEquals(0.0, component.crosswind, 0.01)
+        assertFalse(component.fromLeft)
     }
 
     @Test
@@ -142,6 +143,31 @@ class WindCalculationsTest {
         val component = wind.componentForRunwayTrue(180)
         assertEquals(-8.0, component.headwind, 0.01)
         assertEquals(0.0, component.crosswind, 0.01)
+        assertFalse(component.fromLeft)
+    }
+
+    @Test
+    fun `test exact reciprocal tailwind has no crosswind side`() {
+        val wind = Wind(direction = 0, speed = 10, speedUnits = WindUnit.KT)
+        val component = wind.componentForRunwayTrue(180)
+        assertEquals(-10.0, component.headwind, 0.01)
+        assertEquals(0.0, component.crosswind, 0.01)
+        assertFalse(component.fromLeft)
+    }
+
+    @Test
+    fun `test components stay in the input speed units`() {
+        // MPS input yields component magnitudes in MPS, not converted to knots
+        val mpsWind = Wind(direction = 180, speed = 10, speedUnits = WindUnit.MPS)
+        val mpsComponent = mpsWind.componentForRunwayTrue(180)
+        assertEquals(10.0, mpsComponent.headwind, 0.01)
+        assertEquals(0.0, mpsComponent.crosswind, 0.01)
+
+        // KPH input yields component magnitudes in KPH
+        val kphWind = Wind(direction = 135, speed = 20, speedUnits = WindUnit.KPH)
+        val kphComponent = kphWind.componentForRunwayTrue(180)
+        assertEquals(20 * 0.707, kphComponent.headwind, 0.01)
+        assertEquals(20 * 0.707, kphComponent.crosswind, 0.01)
     }
 
     @Test

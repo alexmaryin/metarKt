@@ -13,7 +13,7 @@ import kotlin.time.ExperimentalTime
 
 internal fun Double.formatToFloat(decimals: Int): Float {
     val multiplier = 10f.pow(decimals)
-    return (this * multiplier).toInt() / multiplier
+    return (round(this * multiplier) / multiplier).toFloat()
 }
 
 public class MetarParserKt : MetarParser {
@@ -21,8 +21,9 @@ public class MetarParserKt : MetarParser {
 
     private fun parseStation(): String? {
         parts.forEach { part ->
-            MetarGroups.STATION.find(part)?.let {
-                return it.value
+            if (part == "METAR" || part == "SPECI") return@forEach
+            if (MetarGroups.STATION.matches(part)) {
+                return part
             }
         }
         return null
@@ -31,7 +32,7 @@ public class MetarParserKt : MetarParser {
     @OptIn(ExperimentalTime::class)
     private fun parseReportTime(): LocalDateTime? {
         parts.forEach { part ->
-            MetarGroups.REPORT_TIME.find(part)?.let {
+            MetarGroups.REPORT_TIME.matchEntire(part)?.let {
                 val stamp = Clock.System.now().toLocalDateTime(TimeZone.UTC)
                 return LocalDateTime(
                     stamp.year,
@@ -156,8 +157,19 @@ public class MetarParserKt : MetarParser {
         val items = mutableListOf<CloudLayer>()
 
         parts.forEach { part ->
-            MetarGroups.CLOUDS.find(part)?.let { match ->
-                val type = CloudsType.entries.first { it.code == match.groupValues[1] }
+            MetarGroups.CLOUDS.matchEntire(part)?.let { match ->
+                val type = when (val rawType = match.groupValues[1]) {
+                    "CLR", "SKC" -> CloudsType.CLEAR
+                    "NSC" -> CloudsType.NIL_SIGNIFICANT
+                    else -> CloudsType.entries.first { it.code == rawType }
+                }
+                val heightCode = match.groupValues[2]
+                val isClearType = type == CloudsType.CLEAR || type == CloudsType.NIL_SIGNIFICANT
+                val lowMarginFt = when {
+                    heightCode.isNotBlank() -> heightCode.toInt() * 100
+                    isClearType -> 0
+                    else -> throw RuntimeException("No margin for cloud layer in ${match.groupValues[0]}")
+                }
                 val cumulus = when (match.groupValues[3]) {
                     "CB" -> CumulusType.CUMULONIMBUS
                     "TCU" -> CumulusType.TOWERING_CUMULUS
@@ -165,8 +177,7 @@ public class MetarParserKt : MetarParser {
                 }
                 items += CloudLayer(
                     type = type,
-                    lowMarginFt = match.groupValues[2].toIntOrNull()
-                        ?: throw RuntimeException("No margin for cloud layer in ${match.groupValues[0]}"),
+                    lowMarginFt = lowMarginFt,
                     cumulusType = cumulus
                 )
             }

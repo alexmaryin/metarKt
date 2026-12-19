@@ -8,7 +8,7 @@ import alexmaryin.metarkt.parser.MetarParserKt
  * with structured weather information. To get actual implementation invoke as follows:
  * @constructor MetarParser.current()
  *
- * @author Alex Maryin, 2021-2025
+ * @author Alex Maryin, 2021-2026
  */
 
 public fun interface MetarParser {

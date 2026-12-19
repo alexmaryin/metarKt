@@ -14,5 +14,10 @@ public data class Metar(
     val pressureQFE: PressureQFE?,
     val raw: String
 ) {
-    val ceilingAndVisibilityOK: Boolean get() = clouds.isEmpty() && visibility?.distAll == 9999 && phenomenons.isEmpty()
+    val ceilingAndVisibilityOK: Boolean
+        get() = clouds.none {
+            it.type != CloudsType.CLEAR && it.type != CloudsType.NIL_SIGNIFICANT
+        } &&
+            visibility?.distAll == 9999 &&
+            phenomenons.isEmpty()
 }

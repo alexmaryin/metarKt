@@ -215,20 +215,20 @@ internal class ParserTests {
         assertTrue {
             clouds == listOf(
                 listOf(
-                    CloudLayer(CloudsType.BROKEN, 30)
+                    CloudLayer(CloudsType.BROKEN, 3000)
                 ),
                 listOf(
-                    CloudLayer(CloudsType.FEW, 6),
-                    CloudLayer(CloudsType.BROKEN, 40),
-                    CloudLayer(CloudsType.OVERCAST, 70)
+                    CloudLayer(CloudsType.FEW, 600),
+                    CloudLayer(CloudsType.BROKEN, 4000),
+                    CloudLayer(CloudsType.OVERCAST, 7000)
                 ),
                 listOf(
-                    CloudLayer(CloudsType.BROKEN, 14, CumulusType.CUMULONIMBUS),
-                    CloudLayer(CloudsType.OVERCAST, 32)
+                    CloudLayer(CloudsType.BROKEN, 1400, CumulusType.CUMULONIMBUS),
+                    CloudLayer(CloudsType.OVERCAST, 3200)
                 ),
                 listOf(
-                    CloudLayer(CloudsType.OVERCAST, 4),
-                    CloudLayer(CloudsType.BROKEN, 5)
+                    CloudLayer(CloudsType.OVERCAST, 400),
+                    CloudLayer(CloudsType.BROKEN, 500)
                 )
             )
         }
@@ -264,7 +264,7 @@ internal class ParserTests {
                 PressureQNH(hPa = 1018, inHg = 30.06f),
                 PressureQNH(hPa = 998, inHg = 29.47f),
                 PressureQNH(hPa = 1012, inHg = 29.88f),
-                PressureQNH(hPa = 1008, inHg = 29.76f),
+                PressureQNH(hPa = 1008, inHg = 29.77f),
                 PressureQNH(hPa = 1038, inHg = 30.65f)
             )
         }
@@ -284,4 +284,31 @@ internal class ParserTests {
         }
     }
 
+    @Test
+    fun parser_should_skip_metar_and_speci_prefix_for_station() {
+        assertEquals("KORD", parser.parse("METAR KORD 231451Z 27008KT 10SM CLR 12/M03 A3024").station)
+        assertEquals("KORD", parser.parse("SPECI KORD 231451Z 27008KT 10SM CLR 12/M03 A3024").station)
+    }
+
+    @Test
+    fun parser_should_parse_clear_sky_cloud_groups_without_height() {
+        val clouds = parser.parse("KORD 231451Z 27008KT 10SM CLR 12/M03 A3024").clouds
+        assertEquals(listOf(CloudLayer(CloudsType.CLEAR, 0)), clouds)
+        assertEquals(
+            listOf(CloudLayer(CloudsType.NIL_SIGNIFICANT, 0)),
+            parser.parse("KORD 231451Z 27008KT 9999 NSC 12/M03 Q1013").clouds
+        )
+    }
+
+    @Test
+    fun parser_should_not_crash_on_missing_dewpoint_group() {
+        val metar = parser.parse("KORD 231451Z 27008KT 10SM CLR 12/// A3024")
+        assertEquals(null, metar.temperature)
+    }
+
+    @Test
+    fun parser_should_round_inhg_conversion() {
+        // 987 hPa / 33.863886666667 = 29.146... -> 29.15, not truncated 29.14
+        assertEquals(29.15f, parser.parse("KORD 231451Z 27008KT 9999 CLR 12/M03 Q0987").pressureQNH?.inHg)
+    }
 }

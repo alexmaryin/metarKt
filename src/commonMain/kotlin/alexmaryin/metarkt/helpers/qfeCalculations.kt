@@ -18,6 +18,9 @@ private const val EXPONENT = g / (R * L)  // ≈ 5.255877
  * ICAO DOC 8896: "In local routine reports and METAR, atmospheric pressure is given in hectopascals,
  * rounded down to the nearest whole hectopascal." OR "Any observed value which does not fit
  * the reporting scale in use shall be rounded down to the nearest lower whole hectopascal."
+ *
+ * Uses the tropospheric ISA barometric formula QNH = QFE * (1 - L*h/T0)^(-g/(R*L)).
+ * Intended for elevations within the ISA troposphere (below ~11 km / 36,000 ft).
  */
 public fun PressureQFE.toIsaQnh(elevationMeters: Int): Int {
     val factor = 1.0 - (L * elevationMeters) / T0
@@ -32,6 +35,10 @@ public fun PressureQFE.toIsaQnh(elevationMeters: Int): Int {
  * ICAO DOC 8896: "In local routine reports and METAR, atmospheric pressure is given in hectopascals,
  * rounded down to the nearest whole hectopascal." OR "Any observed value which does not fit
  * the reporting scale in use shall be rounded down to the nearest lower whole hectopascal."
+ *
+ * Uses the isothermal hydrostatic approximation QNH = QFE * exp(g*h/(R*T)), taking the reported
+ * station temperature as a constant mean-layer temperature (lapse rate and humidity are not
+ * modelled). Temperature must be above absolute zero.
  */
 public fun PressureQFE.toCorrectedQnh(elevationMeters: Int, celsius: Int): Int {
     val tmK = celsius + 273.15

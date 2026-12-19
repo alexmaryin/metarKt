@@ -122,14 +122,14 @@ defined by individual direction or runway
 - `phenomemons` is the list of `WeatherPhenomenon` objects which contains:
   - `group` set of `Phenomenons` enum items (DRIZZLE, RAIN, SNOW, SNOW_GRAINS, ICE_PELLETS, SMALL_HAIL,
     HAIL, SHOWER, FREEZE, THUNDERSTORM, DUST_STORM, SANDSTORM, FOG, IN_VICINITY, SHALLOW, PARTIAL, PATCHES, 
-    MIST, HAZE, SMOKE, DUST, BLOWING, SQUALL, ICE_CRYSTALS, VOLCANIC_ASH, DRIFTING, SAND)
+    MIST, HAZE, SMOKE, DUST, BLOWING, SQUALL, ICE_CRYSTALS, VOLCANIC_ASH, DRIFTING, SAND, UNKNOWN_PRECIPITATION)
   - `intensity` flag of the intensity from enum `PhenomenonIntensity` (NONE, HIGH, LIGHT) for this group
 
 ### Clouds
 
 - `clouds` is the list of `CloudLayer` objects which contains:
   - `type` of the cloud layer from enum `CloudsType` (CLEAR, NIL_SIGNIFICANT, FEW, SCATTERED, BROKEN, OVERCAST)
-  - `lowMarginFt` low margin of the cloud layer in Feet
+  - `lowMarginFt` low margin/base of the cloud layer in Feet (METAR height code x 100; `0` for CLR/SKC/NSC groups without height)
   - `cumulusType` `null` if the clouds are not generating precipitation or one of the enum `CumulusType` type (CUMULONIMBUS, TOWERING_CUMULUS)
 
 ### Temperature object
@@ -176,10 +176,13 @@ Extension `componentForRunwayTrue` returns `WindComponent` object which contains
 ```kotlin
 data class WindComponent(
     val headwind: Double,   // positive = headwind, negative = tailwind
-    val crosswind: Double,  // always positive magnitude
-    val fromLeft: Boolean   // true if crosswind comes from the left
+    val crosswind: Double,  // always non-negative magnitude
+    val fromLeft: Boolean   // true when the wind blows FROM the pilot's left side
 )
 ```
+Component values are expressed in the **same speed unit as `wind.speedUnits`** (KT, MPS, or KPH); no unit
+conversion is applied by `componentForRunwayTrue`. `fromLeft` is `false` for right crosswinds and for
+zero-crosswind cases (direct headwind/tailwind). `runwayHeadingTrue` is degrees true, not magnetic.
 
 ### QFE extensions
 
@@ -191,7 +194,8 @@ Convert QFE to QNH for ISA (Standard Atmosphere) as it using for METAR or ATIS r
     val actualQnh = qfe.toIsaQnh(elevation) // return 1011
 ```
 
-Convert QFE to QNH for actual atmosphere concerning temperature:
+Convert QFE to QNH for actual atmosphere concerning temperature (isothermal hydrostatic
+approximation using the reported station temperature as constant mean-layer temperature):
 
 ```kotlin
     val qfe = PressureQFE(mmHg = 750)
@@ -199,12 +203,14 @@ Convert QFE to QNH for actual atmosphere concerning temperature:
     val temperature = 25 // celsius
     val actualQnh = qfe.toCorrectedQnh(elevation, temperature) // return 1011
    ```
+Both conversions report QNH rounded down to the nearest whole hectopascal, matching ICAO Annex 3 /
+Doc 8896 reporting rules.
 
 ### Cold temperature altitude correction
 
 #### Simple correction for a single altitude
 
-Apply FAA/ICAO cold-temperature correction to an indicated height above airport elevation:
+Apply the FAA/ICAO cold-temperature correction table (AIM TBL 7-3-1) to an indicated height above airport elevation:
 
 ```kotlin
     val indicatedHeight = 1500 // feet above airport
@@ -212,13 +218,22 @@ Apply FAA/ICAO cold-temperature correction to an indicated height above airport 
     val correctedHeight = coldTemperatureCorrectedAltitude(indicatedHeight, temperature) // return 1710
 ```
 
-The function interpolates correction values from the [ICAO Cold Temperature Error Table](https://www.cfinotebook.net/notebook/aerodynamics-and-performance/cold-temperature-operations) and returns
-the corrected height in feet. The input height must be height above airport/reporting station elevation,
+The function bilinearly interpolates correction values from the
+[ICAO Cold Temperature Error Table](https://www.cfinotebook.net/notebook/aerodynamics-and-performance/cold-temperature-operations)
+and returns the corrected height in feet. The interpolation result is rounded **up to the next whole foot**
+so it never under-corrects. The input height must be height above airport/reporting station elevation,
 not MSL altitude.
+
+Table boundaries follow FAA AIM guidance:
+- Heights below 200 ft use the 200 ft column; heights above 5000 ft use the 5000 ft column.
+- Temperatures below -50 °C use the -50 °C column.
+- Temperatures above +10 °C require no cold-temperature correction and return the input height unchanged.
 
 #### Segment-based corrections for instrument approaches
 
-For instrument approaches, the FAA recommends applying corrections by segment (AIM 7-3-6). Use `calculateColdTemperatureCorrections` to get corrections for the intermediate and final segments:
+For instrument approaches, the FAA describes applying corrections by segment (AIM 7-3-5, worked example
+in AIM 7-3-6). Use `calculateColdTemperatureCorrections` to get corrections for the intermediate, final,
+and optionally missed approach segments:
 
 ```kotlin
     val fafAltitude = 2000      // FAF published altitude (MSL)
@@ -231,27 +246,33 @@ For instrument approaches, the FAA recommends applying corrections by segment (A
         mdaAltitude = mdaAltitude,
         airportElevation = airportElevation,
         reportedTemperatureC = temperature,
-        roundUpForSafety = true  // recommended: rounds up to next table value for final segment
+        roundUpForSafety = true,            // recommended: round final-segment correction up to next 100 ft
+        missedApproachHoldingAltitude = 3000 // optional, MSL
     )
 
     // Apply corrections to published altitudes
     val correctedFaf = corrections.correctIntermediateSegment(fafAltitude)
     val correctedMda = corrections.correctFinalSegment(mdaAltitude)
+    val correctedMissed = corrections.correctMissedApproachSegment(3000)
 ```
 
 The `ColdTemperatureCorrections` object contains:
-- `intermediateSegmentCorrection` — correction to apply to all fixes in the intermediate segment (IAF through FAF)
+- `intermediateSegmentCorrection` — correction to apply to all fixes in the intermediate segment (FAF/PFAF through IAF)
 - `finalSegmentCorrection` — correction to apply to MDA/DA and final segment stepdown fixes
 - `fafHeightAboveAirport` — height of FAF above airport elevation
 - `mdaHeightAboveAirport` — height of MDA above airport elevation (actual)
-- `mdaHeightAboveAirportRounded` — height of MDA above airport elevation (rounded up for safety, if used)
+- `missedApproachCorrection` — optional correction for the final missed approach holding altitude
+- `mdaHeightAboveAirportRounded` — deprecated compatibility property, always equals `mdaHeightAboveAirport`
+  (FAA guidance does not round the height to a table value)
 
-The implementation follows the official FAA/ICAO rules for cold temperature altitude corrections:
-- Linear interpolation between table values for both height and temperature
-- Results rounded up to nearest 10 feet per aviation standards
-- Supports all temperature ranges from +10°C to -50°C
-- Supports heights from 200 ft to 5000 ft above airport elevation
-- Segment-based method follows AIM 7-3-6 guidance for intermediate, final, and missed approach segments
+The implementation follows FAA/ICAO cold-temperature correction guidance:
+- Linear (bilinear) interpolation between table values for both height and temperature
+- Interpolated corrections rounded up to the next whole foot
+- Final-segment correction may optionally be rounded up to the next whole 100 ft (`roundUpForSafety = true`),
+  per AIM 7-3-5; the height above airport is never rounded to the next table height
+- Supports temperatures from +10 °C down to -50 °C (above +10 °C no correction is needed)
+- Supports heights from 200 ft to 5000 ft above airport elevation (clamped to table bounds)
+- Segment-based method follows AIM 7-3-5/7-3-6 guidance for intermediate, final, and missed approach segments
 
 For detailed guidance on applying cold temperature corrections during approaches, see [CFI Notebook - Cold Temperature Operations](https://www.cfinotebook.net/notebook/aerodynamics-and-performance/cold-temperature-operations).
 

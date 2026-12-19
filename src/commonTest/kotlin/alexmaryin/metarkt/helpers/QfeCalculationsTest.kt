@@ -46,7 +46,7 @@ class QfeCalculationsTest {
     fun `toCorrectedQnh should return QFE when elevation is zero`() {
         val qfe = PressureQFE(mmHg = 750, milliBar = 1000)
         val elevation = 0
-        val temperature = 20 // celsius
+        val temperature = 20 // Celsius
         val expectedQnh = 1000
 
         val actualQnh = qfe.toCorrectedQnh(elevation, temperature)
@@ -58,7 +58,7 @@ class QfeCalculationsTest {
     fun `toCorrectedQnh should calculate correct QNH for positive elevation and temperature`() {
         val qfe = PressureQFE(mmHg = 750, milliBar = 1000)
         val elevation = 100 // meters
-        val temperature = 25 // celsius
+        val temperature = 25 // Celsius
         val expectedQnh = 1011 // Rounded from ~1011.5
 
         val actualQnh = qfe.toCorrectedQnh(elevation, temperature)
@@ -70,7 +70,7 @@ class QfeCalculationsTest {
     fun `toCorrectedQnh should calculate correct QNH for negative temperature`() {
         val qfe = PressureQFE(mmHg = 750, milliBar = 1000)
         val elevation = 100 // meters
-        val temperature = -10 // celsius
+        val temperature = -10 // Celsius
         val expectedQnh = 1013 // Rounded from ~1013.0
 
         val actualQnh = qfe.toCorrectedQnh(elevation, temperature)
