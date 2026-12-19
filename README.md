@@ -3,7 +3,7 @@
 Up to Kotlin 2.1.20 use
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.alexmaryin.metarkt/parser?style=plastic)](https://repo1.maven.org/maven2/io/github/alexmaryin/metarkt/)
 
-Since Kotlin 2.2.0 use 
+Since Kotlin 2.4.0 use 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.alexmaryin.metarkt/metarkt?style=plastic)](https://repo1.maven.org/maven2/io/github/alexmaryin/metarkt/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=plastic)](https://opensource.org/licenses/MIT)
 
@@ -47,7 +47,7 @@ implementation 'io.github.alexmaryin.metarkt:parser:1.0.1'
 implementation("io.github.alexmaryin.metarkt:parser:1.0.1")
 ```
 
-## Install dependency for since Kotlin 2.2.0+
+## Install dependency for since Kotlin 2.4.0+
 
 Current release: **1.2.3** (built with Kotlin 2.4.0).
 
