@@ -49,23 +49,25 @@ implementation("io.github.alexmaryin.metarkt:parser:1.0.1")
 
 ## Install dependency for since Kotlin 2.2.0+
 
+Current release: **1.2.3** (built with Kotlin 2.4.0).
+
 ### Maven
 ```xml
 <dependency>
   <groupId>io.github.alexmaryin.metarkt</groupId>
   <artifactId>metarkt</artifactId>
-  <version>1.2.1</version>
+  <version>1.2.3</version>
 </dependency>
 ```
 
 ### Gradle
 ```groovy
-implementation 'io.github.alexmaryin.metarkt:metarkt:1.2.1'
+implementation 'io.github.alexmaryin.metarkt:metarkt:1.2.3'
 ```
 
 ### Kotlin-DSL
 ```kotlin
-implementation("io.github.alexmaryin.parser:metarkt:1.2.1")
+implementation("io.github.alexmaryin.metarkt:metarkt:1.2.3")
 ```
 
 ## Using parser
@@ -79,7 +81,7 @@ Returning data type of `Metar` is composed of following values:
     val reportTime: LocalDateTime?,
     val wind: Wind?,
     val visibility: Visibility?,
-    val phenomenons: Phenomenons?,
+    val phenomenons: List<WeatherPhenomenon>,
     val clouds: List<CloudLayer>,
     val temperature: Temperature?,
     val pressureQNH: PressureQNH?,
@@ -89,8 +91,8 @@ Returning data type of `Metar` is composed of following values:
 ```
 Primitive properties:
 - `station` is parsed ICAO code of Airport or Weather observation station, i.e. UWLL
-- `reportTime` report time in LocalDataTime format from [kotlinx-datatime](https://github.com/Kotlin/kotlinx-datetime) library.
-- `ceilingAndVisibilityOK` return `true` for [CAVOK](https://en.wiktionary.org/wiki/CAVOK) status
+- `reportTime` report time in `LocalDateTime` format from [kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime) library.
+- `ceilingAndVisibilityOK` return `true` when visibility is `9999` (incl. [CAVOK](https://en.wiktionary.org/wiki/CAVOK)), there are no weather phenomena, and cloud layers are only clear/nil-significant (CLR/SKC/NSC)
 - `raw` original METAR string
 
 ### Wind object
@@ -119,7 +121,7 @@ defined by individual direction or runway
 
 ### Phenomenons object
 
-- `phenomemons` is the list of `WeatherPhenomenon` objects which contains:
+- `phenomenons` is the list of `WeatherPhenomenon` objects which contains:
   - `group` set of `Phenomenons` enum items (DRIZZLE, RAIN, SNOW, SNOW_GRAINS, ICE_PELLETS, SMALL_HAIL,
     HAIL, SHOWER, FREEZE, THUNDERSTORM, DUST_STORM, SANDSTORM, FOG, IN_VICINITY, SHALLOW, PARTIAL, PATCHES, 
     MIST, HAZE, SMOKE, DUST, BLOWING, SQUALL, ICE_CRYSTALS, VOLCANIC_ASH, DRIFTING, SAND, UNKNOWN_PRECIPITATION)
@@ -135,7 +137,7 @@ defined by individual direction or runway
 ### Temperature object
 
 - `air` temperature of the air in Celsius
-- `dewPoint` temperature of the dew point
+- `dewPoint` temperature of the dew point in Celsius
 
 ### PressureQNH object
 
@@ -155,13 +157,13 @@ Helper constructors:
 ### PressureQFE object
 
 - `mmHg` ground level pressure in millimeters of mercury
-- '`hPa` ground level pressure in Hectopascals
+- `milliBar` ground level pressure in Hectopascals
 
 Helper constructors:
 
 `PressureQFE(mmHg: Int)` - automatically adds converted hPa
 
-`PressureQDE.standard()` - returns QNE (760 mmHg = 1013 hPa)
+`PressureQFE.standard()` - returns QFE standard pressure (760 mmHg = 1013 hPa)
 
 ## Useful helpers extensions
 
